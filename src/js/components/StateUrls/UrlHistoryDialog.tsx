@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { renderLog } from '../../common/utils/logging';
 import type { UrlVersion } from '../../react-query/apiTypes';
 import { revertUrl, useApi } from '../../react-query/RosterQuery';
-import { changedFields, currentVersions, shortUrl, urlTypeLabel, type VersionField } from '../../utils/regionUrls';
+import { changedFields, currentVersions, linkLabel, shortUrl, urlTypeLabel, type VersionField } from '../../utils/regionUrls';
 import { longDate, minuteOf } from '../../utils/timeAndSizeFormat';
 import Empty from '../Widgets/Empty';
 import Pending from '../Widgets/Pending';
@@ -64,7 +64,7 @@ export default function UrlHistoryDialog ({ title, path, stateNames, onClose }: 
               <Table size="small" sx={{ '& td': { fontSize: '0.75rem', borderBottom: 0, whiteSpace: 'nowrap' }, '& th': { fontSize: '0.85rem', textAlign: 'center' } }}>
                 <TableHead>
                   <TableRow>
-                    {['URL', 'URL Type', 'State', 'County', 'City', 'Date Edited', 'Date Last Used', ''].map((h) => <TableCell key={h}>{h}</TableCell>)}
+                    {['URL', 'URL Type', 'Replaces', 'State', 'County', 'City', 'Date Edited', 'Date Last Used', ''].map((h) => <TableCell key={h}>{h}</TableCell>)}
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -72,6 +72,7 @@ export default function UrlHistoryDialog ({ title, path, stateNames, onClose }: 
                     <TableRow key={v.versionId}>
                       {cell(v, 'url', v.url, true)}
                       {cell(v, 'urlType', urlTypeLabel(v.urlType))}
+                      {cell(v, 'link', v.linkKey ? linkLabel(v.linkKey, v.linkVariant) : '')}
                       {cell(v, 'stateCode', stateNames[v.stateCode] ?? v.stateCode)}
                       {cell(v, 'counties', v.counties.join(', '))}
                       {cell(v, 'city', v.city ?? '')}

@@ -3,8 +3,10 @@ import PlayCircleOutline from '@mui/icons-material/PlayCircleOutlineOutlined';
 import { renderLog } from '../../common/utils/logging';
 import numberWithCommas from '../../common/utils/numberWithCommas';
 import type { StateSummary } from '../../react-query/apiTypes';
+import { urlColumn, type UrlColumn } from '../../utils/regionUrls';
 import { electionKey } from '../../utils/runUtils';
 import { ago } from '../../utils/timeAndSizeFormat';
+import UrlList from '../StateUrls/UrlList';
 import SourceLinks from '../Widgets/SourceLinks';
 import Stage from '../Widgets/Stage';
 import StatusText from '../Widgets/StatusText';
@@ -28,6 +30,12 @@ const rowSx = {
   },
 };
 
+/** The state's saved URLs for one column, or the links its latest good run fetched when it has none saved there. */
+function StateUrlColumn ({ state, kind }: { state: StateSummary; kind: UrlColumn }) {
+  const saved = state.urls.filter((u) => urlColumn(u.urlType) === kind);
+  return saved.length > 0 ? <UrlList urls={saved} /> : <SourceLinks sources={state.sources} kind={kind} />;
+}
+
 /** One state's row on the Overview page. */
 export default function StateRow ({ state: s, onStart }: { state: StateSummary; onStart: () => void }) {
   renderLog('StateRow');
@@ -36,8 +44,8 @@ export default function StateRow ({ state: s, onStart }: { state: StateSummary; 
   return (
     <TableRow hover sx={rowSx}>
       <TableCell><To to={`/states/${s.code}`} sx={stateName}>{s.name}</To></TableCell>
-      <TableCell><SourceLinks sources={s.sources} kind="overview" /></TableCell>
-      <TableCell><SourceLinks sources={s.sources} kind="roster" /></TableCell>
+      <TableCell><StateUrlColumn state={s} kind="overview" /></TableCell>
+      <TableCell><StateUrlColumn state={s} kind="roster" /></TableCell>
       <TableCell sx={{ minWidth: 190 }}>
         {s.lastCapture ?
           <StatusText status={s.lastCapture.status}>{ago(s.lastCapture.startedAt)}</StatusText> :

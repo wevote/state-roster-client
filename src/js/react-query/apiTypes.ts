@@ -46,7 +46,7 @@ export interface Page<T> { total: number; rows: T[] }
 
 export interface StateSummary {
   code: string; name: string; implemented: boolean; lastCapture: Capture | null; lastPass: Pass | null;
-  gapCount: number | null; nextRun: NextRun | null; sources: Source[]; elections: Run[];
+  gapCount: number | null; nextRun: NextRun | null; sources: Source[]; urls: RegionUrl[]; elections: Run[];
 }
 
 export interface StateDetail {
@@ -91,27 +91,32 @@ export interface StartJob {
   electionFilter: string | null;
 }
 
-// URLs a person keeps for a region: a state, or counties and a city in it. They are for human reference;
-// the collectors read their own links (SourceLinks), not these.
+// URLs a person keeps for a region: a state, or counties and a city in it. A whole-state roster URL can name
+// one of the state's fetch links (SourceLinks) as linkKey and linkVariant, and retrieves then fetch it in that link's place.
+// Every other URL is for people to read.
 export type UrlType = 'official_landing' | 'ballotpedia' | 'candidate_data' | 'measure_data';
 
 export interface RegionUrl {
   urlId: number; stateCode: string; counties: string[]; city: string | null; url: string; urlType: UrlType;
-  updatedAt: string; updatedBy: string; lastUsedAt: string | null;
+  linkKey: string | null; linkVariant: string; updatedAt: string; updatedBy: string; lastUsedAt: string | null;
 }
 
 /** One saved state of a URL, newest first in a history. A deleted URL's last version has action 'deleted'. */
 export interface UrlVersion {
   versionId: number; urlId: number; action: 'added' | 'edited' | 'reverted' | 'deleted';
   stateCode: string; counties: string[]; city: string | null; url: string; urlType: UrlType | null;
-  editedAt: string; editedBy: string; lastUsedAt: string | null;
+  linkKey: string | null; linkVariant: string; editedAt: string; editedBy: string; lastUsedAt: string | null;
 }
 
-/** A state's URLs, and the county names its counties picker offers. */
-export interface StateUrls { urls: RegionUrl[]; counties: string[] }
+/** A link a state's retrieves fetch, with its seeded URL, which a roster URL can replace. */
+export interface FetchLink { key: string; variant: string; url: string; format: string | null; notes: string | null }
+
+/** A state's URLs, the county names its counties picker offers, and the links a roster URL can replace. */
+export interface StateUrls { urls: RegionUrl[]; counties: string[]; links: FetchLink[] }
 
 export interface SaveUrl {
   stateCode: string; counties: string[]; city: string | null; url: string; urlType: UrlType;
+  linkKey: string | null; linkVariant: string;
 }
 
 export interface TransformParam { name: string; required: boolean; default: string | null }
