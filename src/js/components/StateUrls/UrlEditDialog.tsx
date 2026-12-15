@@ -157,8 +157,8 @@ helperText={touched && problem}
               </Box>
 
               <FormControl fullWidth sx={{ mt: 3 }} disabled={!canLink}>
-                <InputLabel id="url-link">Used by retrieves</InputLabel>
-                <Select labelId="url-link" label="Used by retrieves" value={chosen} onChange={(e) => setLinkChoice(e.target.value)}>
+                <InputLabel id="url-link" shrink>Used by retrieves</InputLabel>
+                <Select labelId="url-link" label="Used by retrieves" value={chosen} onChange={(e) => setLinkChoice(e.target.value)} displayEmpty notched>
                   <MenuItem value="">No, for reference only</MenuItem>
                   {fetchLinks.map((l) => (
                     <MenuItem key={linkChoiceOf(l.key, l.variant)} value={linkChoiceOf(l.key, l.variant)}>
