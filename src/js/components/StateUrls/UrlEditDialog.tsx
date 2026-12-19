@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { renderLog } from '../../common/utils/logging';
 import type { RegionUrl, StateSummary, StateUrls, UrlType } from '../../react-query/apiTypes';
 import { saveUrl, useApi } from '../../react-query/RosterQuery';
-import { COLUMN_LABEL, URL_TYPES, urlProblem, type UrlColumn } from '../../utils/regionUrls';
+import { COLUMN_LABEL, linkLabel, shortUrl, URL_TYPES, urlColumn, urlProblem, type UrlColumn } from '../../utils/regionUrls';
 import Pending from '../Widgets/Pending';
 import UrlHistoryDialog from './UrlHistoryDialog';
 import invalidateUrls from './urlQueries';
@@ -17,7 +17,13 @@ const info = (text: string) => (
   <Tooltip title={text}><InfoOutlined sx={{ fontSize: '1rem', ml: 0.5, verticalAlign: '-3px', color: 'text.secondary' }} /></Tooltip>
 );
 
-/** Adds a URL for a state, its counties or a city, or edits one. "Duplicate this link" turns an edit into an add of a copy. */
+// A fetch link as the "Used by retrieves" picker's value. Empty means the URL is for reference only.
+const linkChoiceOf = (key: string | null | undefined, variant = '') => (key ? `${key}|${variant}` : '');
+
+/**
+ * Adds a URL for a state, its counties or a city, or edits one. "Duplicate this link" turns an edit into an add of a copy.
+ * A whole-state roster URL can replace one of the state's fetch links, so retrieves fetch it instead.
+ */
 export default function UrlEditDialog ({ preset, onClose }: { preset: UrlEditPreset; onClose: () => void }) {
   renderLog('UrlEditDialog');
   const queryClient = useQueryClient();
@@ -28,6 +34,7 @@ export default function UrlEditDialog ({ preset, onClose }: { preset: UrlEditPre
   const [city, setCity] = useState(preset.editing?.city ?? '');
   const [url, setUrl] = useState(preset.editing?.url ?? '');
   const [urlType, setUrlType] = useState<UrlType>(preset.editing?.urlType ?? URL_TYPES.find((t) => t.column === preset.column)!.value);
+  const [linkChoice, setLinkChoice] = useState(linkChoiceOf(preset.editing?.linkKey, preset.editing?.linkVariant));
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -37,6 +44,14 @@ export default function UrlEditDialog ({ preset, onClose }: { preset: UrlEditPre
   const countyOptions = region.data?.counties ?? [];
   const cityOptions = [...new Set((region.data?.urls ?? []).map((u) => u.city).filter((c): c is string => !!c))].sort();
   const problem = urlProblem(url);
+  const fetchLinks = region.data?.links ?? [];
+  const canLink = urlColumn(urlType) === 'roster' && counties.length === 0 && !city.trim();
+  const chosen = canLink ? linkChoice : '';
+  const [linkKey, linkVariant] = chosen ? chosen.split('|') : [null, ''];
+  const chosenLink = fetchLinks.find((l) => linkChoiceOf(l.key, l.variant) === chosen);
+  let linkHelp = 'Retrieves keep using the state\'s own links.';
+  if (!canLink) linkHelp = 'Only a Candidate Data or Measure Data URL for the whole state can be used by retrieves.';
+  else if (chosenLink) linkHelp = `Retrieves will fetch this URL instead of ${chosenLink.url}. The collector still reads it as ${chosenLink.format ?? 'the same kind of page'}, so it must be the same kind of file.`;
   const stateNames = Object.fromEntries((states.data ?? []).map((s) => [s.code, s.name]));
 
   function pickState (code: string) {
@@ -44,6 +59,7 @@ export default function UrlEditDialog ({ preset, onClose }: { preset: UrlEditPre
     // Counties and cities belong to one state.
     setCounties([]);
     setCity('');
+    setLinkChoice('');
   }
 
   async function submit (e: FormEvent) {
@@ -53,7 +69,7 @@ export default function UrlEditDialog ({ preset, onClose }: { preset: UrlEditPre
     setSending(true);
     setRefusal(null);
     try {
-      await saveUrl(editing?.urlId ?? null, { stateCode, counties, city: city.trim() || null, url: url.trim(), urlType });
+      await saveUrl(editing?.urlId ?? null, { stateCode, counties, city: city.trim() || null, url: url.trim(), urlType, linkKey, linkVariant });
       await invalidateUrls(queryClient);
       onClose();
     } catch (error) {
@@ -136,9 +152,23 @@ helperText={touched && problem}
                       ...URL_TYPES.filter((t) => t.column === column).map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>),
                     ])}
                   </Select>
-                  <FormHelperText>For human reference{info('Where this URL is listed on the state page. Overview pages are for people to read; roster pages hold the candidate and measure data a retrieve starts from.')}</FormHelperText>
+                  <FormHelperText>Where it is listed{info('Where this URL is listed on the state page. Overview pages are for people to read; roster pages hold the candidate and measure data a retrieve starts from.')}</FormHelperText>
                 </FormControl>
               </Box>
+
+              <FormControl fullWidth sx={{ mt: 3 }} disabled={!canLink}>
+                <InputLabel id="url-link" shrink>Used by retrieves</InputLabel>
+                <Select labelId="url-link" label="Used by retrieves" value={chosen} onChange={(e) => setLinkChoice(e.target.value)} displayEmpty notched>
+                  <MenuItem value="">No, for reference only</MenuItem>
+                  {fetchLinks.map((l) => (
+                    <MenuItem key={linkChoiceOf(l.key, l.variant)} value={linkChoiceOf(l.key, l.variant)}>
+                      Replaces {linkLabel(l.key, l.variant)}: {shortUrl(l.url, 60)}{l.format ? ` (${l.format})` : ''}
+                    </MenuItem>
+                  ))}
+                  {chosen && !chosenLink && <MenuItem value={chosen}>Replaces {linkLabel(linkKey!, linkVariant)} (no longer one of the state&apos;s links)</MenuItem>}
+                </Select>
+                <FormHelperText>{linkHelp}</FormHelperText>
+              </FormControl>
 
               {refusal && <Alert severity="error" sx={{ mt: 2 }}>{refusal}</Alert>}
             </>

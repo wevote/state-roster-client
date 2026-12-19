@@ -36,6 +36,9 @@ export function urlFormat (url: string): string {
   }
 }
 
+/** A fetch link's name as the pipeline writes it: "candidates" or "candidates/general". */
+export const linkLabel = (key: string, variant: string) => (variant ? `${key}/${variant}` : key);
+
 /** The part of a state a URL covers below the state itself: "Boone, Bradley · Little Rock", or ''. */
 export const regionLabel = (counties: string[], city: string | null) => [counties.join(', '), city ?? ''].filter(Boolean).join(' · ');
 
@@ -51,7 +54,7 @@ export function urlProblem (url: string): string | null {
   }
 }
 
-export type VersionField = 'url' | 'urlType' | 'stateCode' | 'counties' | 'city';
+export type VersionField = 'url' | 'urlType' | 'link' | 'stateCode' | 'counties' | 'city';
 
 const sameCounties = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((c, i) => c === [...b].sort()[i]);
 
@@ -67,6 +70,7 @@ export function changedFields (versions: UrlVersion[]): Map<number, Set<VersionF
     const fields = new Set<VersionField>();
     if (before ? v.url !== before.url : v.url) fields.add('url');
     if (before ? v.urlType !== before.urlType : v.urlType) fields.add('urlType');
+    if (before ? v.linkKey !== before.linkKey || v.linkVariant !== before.linkVariant : v.linkKey) fields.add('link');
     if (before ? v.stateCode !== before.stateCode : v.stateCode) fields.add('stateCode');
     if (before ? !sameCounties(v.counties, before.counties) : v.counties.length > 0) fields.add('counties');
     if (before ? (v.city ?? '') !== (before.city ?? '') : v.city) fields.add('city');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UrlVersion } from '../../src/js/react-query/apiTypes';
-import { changedFields, currentVersions, regionLabel, shortUrl, urlColumn, urlFormat, urlProblem } from '../../src/js/utils/regionUrls';
+import { changedFields, currentVersions, linkLabel, regionLabel, shortUrl, urlColumn, urlFormat, urlProblem } from '../../src/js/utils/regionUrls';
 
 const version = (versionId: number, urlId: number, change: Partial<UrlVersion> = {}): UrlVersion => ({
   versionId,
@@ -11,6 +11,8 @@ const version = (versionId: number, urlId: number, change: Partial<UrlVersion> =
   city: null,
   url: 'https://www.sos.arkansas.gov/elections',
   urlType: 'candidate_data',
+  linkKey: null,
+  linkVariant: '',
   editedAt: '2026-10-01T00:00:00Z',
   editedBy: 'tester',
   lastUsedAt: null,
@@ -92,5 +94,23 @@ describe('changedFields', () => {
 describe('currentVersions', () => {
   it('is the newest version of each URL', () => {
     expect([...currentVersions([version(5, 2), version(4, 1), version(3, 2), version(2, 1)])]).toEqual([5, 4]);
+  });
+});
+
+describe('changedFields and linkLabel', () => {
+  it('marks a change to the link a URL replaces, and names the link with its variant', () => {
+    const versions = [
+      version(3, 1),
+      version(2, 1, { linkKey: 'candidates', linkVariant: 'general' }),
+      version(1, 1, { linkKey: 'candidates' }),
+    ];
+
+    const changed = changedFields(versions);
+
+    expect([...changed.get(3)!]).toEqual(['link']);
+    expect([...changed.get(2)!]).toEqual(['link']);
+    expect(changed.get(1)!.has('link')).toBe(true);
+    expect(linkLabel('candidates', 'general')).toBe('candidates/general');
+    expect(linkLabel('candidates', '')).toBe('candidates');
   });
 });
