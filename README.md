@@ -6,6 +6,8 @@ The web front end for the staging database: React 18, TypeScript, Vite, Material
 
 Use Node 22, the version the Docker image builds with.
 
+To use the console, locally or with Docker, you first need a test username and password. See ["Adding a test user" in the pipeline README](https://github.com/vote-usa/state-roster-pipeline/blob/main/README.md#adding-a-test-user).
+
 ```bash
 # from ../state-roster-pipeline
 docker compose up -d --wait mysql
